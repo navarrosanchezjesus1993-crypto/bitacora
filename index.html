@@ -566,7 +566,7 @@
       <label class="receta" hidden><input type="radio" name="receta" value="cascara" id="r-cascara"><b>Esferas</b><span>Gel con lactato de calcio al 3 % y baño de alginato al 1 %.</span></label>
     </div>
     <div class="ajustes">
-      <div class="campo"><label for="c-total">Tamaño del lote (g) · 1 L ≈ 1 020 g, 5 L ≈ 5 100 g</label><input id="c-total" type="text" value="1020" inputmode="decimal" placeholder="Ej. 5100"></div>
+      <div class="campo"><label for="c-total">Tamaño del lote (g) · 1 L = 1 020 · 1,5 L = 1 530 · 5 L = 5 100</label><input id="c-total" type="text" value="1020" inputmode="decimal" placeholder="Ej. 5100"></div>
       <div class="campo"><label for="c-lidoA">Lidocaína</label><select id="c-lidoA"><option value="5">50 g por litro (≈ 4,9 %)</option><option value="7">70 g por litro (≈ 6,9 %)</option></select></div>
       <div class="campo"><label for="c-cons">Conservante</label><select id="c-cons"><option value="mp">Metil 0,20 % + propilparabeno 0,02 % (el nuevo)</option><option value="metil">Metilparabeno 0,25 % solo</option><option value="benz">Benzoato de sodio 0,10 % (el de antes)</option></select></div>
       <div class="campo"><label for="c-sabor">Sabor</label><select id="c-sabor"><option value="mandarina">Mandarina</option><option value="manzana">Manzana</option><option value="frambuesa">Frambuesa</option><option value="chicle">Chicle</option><option value="uva">Uva</option></select></div>
@@ -1403,7 +1403,17 @@
     r.agua = agua - r.reserva;
     // Kike (21/11): 1 000 g de agua para la lidocaína por cada 1 530 g de lote; el resto se reserva para el HEC
     r.aguaR = 0;
-    if (conLido && metil) { r.aguaR = Math.max(0, r.agua - T * 1000 / 1530); r.agua -= r.aguaR; }
+    if (conLido) {
+      // 27/11 (Kike, opción B): el agua de siempre NO se toca (1 000 g en el bowl + 284 g reservados por cada 1,5 L).
+      // La glicerina extra se suma encima, así que el lote real pesa más que el tamaño puesto.
+      // Los conservantes se calculan sobre el peso REAL para que no queden diluidos (0,20 % + 0,02 %).
+      const k = T / 1530, W = 1284 * k;
+      const fMe = metil ? (mp ? 0.0020 : 0.0025) : 0, fPr = mp ? 0.0002 : 0, fBe = metil ? 0 : P.benz;
+      const real = (W + r.lido + r.citL + r.gli + r.pg + r.hec + r.esen + r.ps20) / (1 - fMe - fPr - fBe);
+      r.metil = real * fMe; r.propil = real * fPr; r.benz = real * fBe;
+      r.agua = metil ? 1000 * k : W; r.aguaR = metil ? 284 * k : 0;
+      r.totalReal = real;
+    }
     return r;
   }
   function pasos(rid, r) {
@@ -1562,7 +1572,7 @@
       const nombre = (calc.rid !== "spray" && (k === "agua" || k === "reserva")) ? NOMBRES[k].replace("Agua", "Agua " + calc.agua.toLowerCase()) : nombreDe(calc.rid, k);
       return h("tr", {}, h("td", {}, nombre), h("td", { class: "g" }, fmt(r[k])), h("td", {}, inp));
     });
-    filas.push(h("tr", { class: "total" }, h("td", {}, calc.rid === "cascara" ? "Total del interior (el baño va aparte: " + fmt(6 * T) + " g)" : "Total del lote"), h("td", { class: "g" }, fmt(T)), h("td", {})));
+    filas.push(h("tr", { class: "total" }, h("td", {}, calc.rid === "cascara" ? "Total del interior (el baño va aparte: " + fmt(6 * T) + " g)" : r.totalReal ? "Total real del lote (más que el tamaño puesto: lleva más glicerina con el agua de siempre)" : "Total del lote"), h("td", { class: "g" }, fmt(r.totalReal || T)), h("td", {})));
     $("#c-tabla").replaceChildren(...filas);
     $("#c-pasos").replaceChildren(...pasos(calc.rid, r).map((p) => {
       const cb = h("input", { type: "checkbox", id: "paso-" + p.id, "aria-label": "Hecho" });
@@ -1763,7 +1773,7 @@
         ...extra,
         fecha: hoy(), quien: calc.quien.trim(), titulo: (serie ? "Semana " + serie.semana + " · " : "") + RECETAS[calc.rid] + (calc.rid === "spray" ? " " + String(calc.lidoPct).replace(".", ",") + " %" : "") + (calc.rid === "anal" ? " " + calc.lidoAnal + " %" + (calc.cons === "mp" ? " · metil + propil" : calc.cons === "metil" ? " · metilparabeno" : "") + " · " + calc.sabor : "") + " · " + fmt(T).replace(",00", "") + " g",
         cambio: calc.cambio.trim(), pesos, agua: calc.agua, ph: null, resultado: "", estado: "dato", leccion: "",
-        fotos: [], seguimiento: [], revisiones: { h24: false, d7: false }, receta: calc.rid, total: T,
+        fotos: [], seguimiento: [], revisiones: { h24: false, d7: false }, receta: calc.rid, total: Math.round((r.totalReal || T) * 100) / 100,
         pasosHechos: Object.keys(calc.checks).filter((k) => calc.checks[k]).length,
         creado: new Date().toISOString()
       });
