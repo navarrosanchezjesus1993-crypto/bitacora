@@ -568,7 +568,7 @@
     <div class="ajustes">
       <div class="campo"><label for="c-total">Tamaño del lote (g) · 1 L = 1 020 · 1,5 L = 1 530 · 5 L = 5 100</label><input id="c-total" type="text" value="1020" inputmode="decimal" placeholder="Ej. 5100"></div>
       <div class="campo"><label for="c-lidoA">Lidocaína</label><select id="c-lidoA"><option value="5">50 g por litro (≈ 4,9 %)</option><option value="7">70 g por litro (≈ 6,9 %)</option></select></div>
-      <div class="campo"><label for="c-cons">Conservante</label><select id="c-cons"><option value="mp">Metil 0,20 % + propilparabeno 0,02 % (el nuevo)</option><option value="metil">Metilparabeno 0,25 % solo</option><option value="benz">Benzoato de sodio 0,10 % (el de antes)</option></select></div>
+      <div class="campo"><label for="c-cons">Conservante</label><select id="c-cons"><option value="mp">Metil 0,25 % + propilparabeno 0,04 % (al límite)</option><option value="metil">Metilparabeno 0,25 % solo</option><option value="benz">Benzoato de sodio 0,10 % (el de antes)</option></select></div>
       <div class="campo"><label for="c-sabor">Sabor</label><select id="c-sabor"><option value="mandarina">Mandarina</option><option value="manzana">Manzana</option><option value="frambuesa">Frambuesa</option><option value="chicle">Chicle</option><option value="uva">Uva</option></select></div>
       <div class="campo"><label for="c-agua">Agua</label><select id="c-agua"><option>Destilada</option><option>Desmineralizada</option><option>Grifo</option><option>Hervida</option><option>De mesa</option></select></div>
       <div class="campo"><label for="c-quien">Quién lo hace</label><input id="c-quien" list="personas" placeholder="Kike"></div>
@@ -1394,7 +1394,7 @@
     const mp = conLido && calc.cons === "mp";
     // 21/11 (Kike): todos los Analube llevan saborizante + colorante; ya no hay base/mandarina
     const mand = conLido;
-    const r = { hec: T * (conLido ? 15 / 1530 : P.hec) /* 27/11: HEC 15 g por 1,5 L (0,98 %) */, esen: mand ? T * SABORES[calc.sabor][0] / 1020 : 0, ps20: mand ? T * SABORES[calc.sabor][0] * 2 / 1020 : 0, gli: T * (conLido ? 150 / 1530 : P.gli) /* 27/11: glicerina 150 g por 1,5 L (9,8 %) */, arg: conArg ? T * P.arg : 0, cit: conArg ? T * P.cit : 0, menta: conMenta ? T * P.menta : 0,
+    const r = { hec: T * (conLido ? 16 / 1530 : P.hec) /* 27/11: HEC 16 g por 1,5 L */, esen: mand ? T * SABORES[calc.sabor][0] / 1020 : 0, ps20: mand ? T * SABORES[calc.sabor][0] * 2 / 1020 : 0, gli: T * P.gli /* 27/11: la glicerina vuelve a la original (53,13 g por 1,5 L) */, arg: conArg ? T * P.arg : 0, cit: conArg ? T * P.cit : 0, menta: conMenta ? T * P.menta : 0,
       lido: conLido ? T * lidoF : 0, citL: conLido ? T * lidoF * 0.36 : 0, benz: metil ? 0 : T * P.benz, metil: metil ? T * (mp ? 0.0020 : 0.0025) : 0, propil: mp ? T * 0.0002 : 0 };
     const pgTotal = T * P.pg;
     r.pg = pgTotal - r.menta;
@@ -1405,10 +1405,10 @@
     r.aguaR = 0;
     if (conLido) {
       // 27/11 (Kike, opción B): el agua de siempre NO se toca (1 000 g en el bowl + 284 g reservados por cada 1,5 L).
-      // La glicerina extra se suma encima, así que el lote real pesa más que el tamaño puesto.
-      // Los conservantes se calculan sobre el peso REAL para que no queden diluidos (0,20 % + 0,02 %).
+      // El saborizante y el polisorbato se suman encima, así que el lote real pesa un poco más que el tamaño puesto.
+      // Los conservantes se calculan sobre el peso REAL: metil 0,25 % + propil 0,04 %.
       const k = T / 1530, W = 1284 * k;
-      const fMe = metil ? (mp ? 0.0020 : 0.0025) : 0, fPr = mp ? 0.0002 : 0, fBe = metil ? 0 : P.benz;
+      const fMe = metil ? 0.0025 : 0, fPr = mp ? 0.0004 : 0, /* 27/11: conservante al límite (el polisorbato le resta fuerza) */ fBe = metil ? 0 : P.benz;
       const real = (W + r.lido + r.citL + r.gli + r.pg + r.hec + r.esen + r.ps20) / (1 - fMe - fPr - fBe);
       r.metil = real * fMe; r.propil = real * fPr; r.benz = real * fBe;
       r.agua = metil ? 1000 * k : W; r.aguaR = metil ? 284 * k : 0;
@@ -1572,7 +1572,7 @@
       const nombre = (calc.rid !== "spray" && (k === "agua" || k === "reserva")) ? NOMBRES[k].replace("Agua", "Agua " + calc.agua.toLowerCase()) : nombreDe(calc.rid, k);
       return h("tr", {}, h("td", {}, nombre), h("td", { class: "g" }, fmt(r[k])), h("td", {}, inp));
     });
-    filas.push(h("tr", { class: "total" }, h("td", {}, calc.rid === "cascara" ? "Total del interior (el baño va aparte: " + fmt(6 * T) + " g)" : r.totalReal ? "Total real del lote (más que el tamaño puesto: lleva más glicerina con el agua de siempre)" : "Total del lote"), h("td", { class: "g" }, fmt(r.totalReal || T)), h("td", {})));
+    filas.push(h("tr", { class: "total" }, h("td", {}, calc.rid === "cascara" ? "Total del interior (el baño va aparte: " + fmt(6 * T) + " g)" : r.totalReal ? "Total real del lote (con el saborizante y el polisorbato)" : "Total del lote"), h("td", { class: "g" }, fmt(r.totalReal || T)), h("td", {})));
     $("#c-tabla").replaceChildren(...filas);
     $("#c-pasos").replaceChildren(...pasos(calc.rid, r).map((p) => {
       const cb = h("input", { type: "checkbox", id: "paso-" + p.id, "aria-label": "Hecho" });
