@@ -568,7 +568,7 @@
     <div class="ajustes">
       <div class="campo"><label for="c-total">Tamaño del lote (g) · 1 L = 1 020 · 1,5 L = 1 530 · 5 L = 5 100</label><input id="c-total" type="text" value="1020" inputmode="decimal" placeholder="Ej. 5100"></div>
       <div class="campo"><label for="c-lidoA">Lidocaína</label><select id="c-lidoA"><option value="5">50 g por litro (≈ 4,9 %)</option><option value="7">70 g por litro (≈ 6,9 %)</option></select></div>
-      <div class="campo"><label for="c-cons">Conservante</label><select id="c-cons"><option value="mp">Metil 0,25 % + propilparabeno 0,04 % (al límite)</option><option value="metil">Metilparabeno 0,25 % solo</option><option value="benz">Benzoato de sodio 0,10 % (el de antes)</option></select></div>
+      <div class="campo"><label for="c-cons">Conservante</label><select id="c-cons"><option value="mp">Metil 3,5 g + propil 0,40 g por 1,5 L</option><option value="metil">Metilparabeno 0,25 % solo</option><option value="benz">Benzoato de sodio 0,10 % (el de antes)</option></select></div>
       <div class="campo"><label for="c-sabor">Sabor</label><select id="c-sabor"><option value="mandarina">Mandarina</option><option value="manzana">Manzana</option><option value="frambuesa">Frambuesa</option><option value="chicle">Chicle</option><option value="uva">Uva</option></select></div>
       <div class="campo"><label for="c-agua">Agua</label><select id="c-agua"><option>Destilada</option><option>Desmineralizada</option><option>Grifo</option><option>Hervida</option><option>De mesa</option></select></div>
       <div class="campo"><label for="c-quien">Quién lo hace</label><input id="c-quien" list="personas" placeholder="Kike"></div>
@@ -1411,8 +1411,10 @@
       const fMe = metil ? 0.0025 : 0, fPr = mp ? 0.0004 : 0, /* 27/11: conservante al límite (el polisorbato le resta fuerza) */ fBe = metil ? 0 : P.benz;
       const real = (W + r.lido + r.citL + r.gli + r.pg + r.hec + r.esen + r.ps20) / (1 - fMe - fPr - fBe);
       r.metil = real * fMe; r.propil = real * fPr; r.benz = real * fBe;
+      // 27/11 (Kike): con metil + propil, gramos fijos por lote de 1,5 L: metil 3,50 g y propil 0,40 g (≈ 0,23 % + 0,026 %)
+      if (mp) { const base = real * (1 - fMe - fPr - fBe); r.metil = 3.5 * k; r.propil = 0.4 * k; r.totalReal = base + r.metil + r.propil; }
       r.agua = metil ? 1000 * k : W; r.aguaR = metil ? 284 * k : 0;
-      r.totalReal = real;
+      if (!mp) r.totalReal = real;
     }
     return r;
   }
