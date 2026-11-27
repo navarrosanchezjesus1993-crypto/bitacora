@@ -1394,7 +1394,7 @@
     const mp = conLido && calc.cons === "mp";
     // 21/11 (Kike): todos los Analube llevan saborizante + colorante; ya no hay base/mandarina
     const mand = conLido;
-    const r = { hec: T * (conLido ? 0.0125 : P.hec), esen: mand ? T * SABORES[calc.sabor][0] / 1020 : 0, ps20: mand ? T * SABORES[calc.sabor][0] * 2 / 1020 : 0, gli: T * P.gli, arg: conArg ? T * P.arg : 0, cit: conArg ? T * P.cit : 0, menta: conMenta ? T * P.menta : 0,
+    const r = { hec: T * (conLido ? 0.0125 : P.hec), esen: mand ? T * SABORES[calc.sabor][0] / 1020 : 0, ps20: mand ? T * SABORES[calc.sabor][0] * 2 / 1020 : 0, gli: T * (conLido ? 150 / 1530 : P.gli) /* 27/11: glicerina 150 g por 1,5 L (9,8 %) */, arg: conArg ? T * P.arg : 0, cit: conArg ? T * P.cit : 0, menta: conMenta ? T * P.menta : 0,
       lido: conLido ? T * lidoF : 0, citL: conLido ? T * lidoF * 0.36 : 0, benz: metil ? 0 : T * P.benz, metil: metil ? T * (mp ? 0.0020 : 0.0025) : 0, propil: mp ? T * 0.0002 : 0 };
     const pgTotal = T * P.pg;
     r.pg = pgTotal - r.menta;
