@@ -356,10 +356,6 @@
   .video .barras span { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); overflow: hidden; }
   .video .barras i { display: block; height: 100%; width: 0; background: #4cd9e0; }
   .video .cab { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: .85rem; color: #a9c4c4; }
-  .video .vsabor { display: inline-flex; align-items: center; gap: 8px; }
-  .video .vsabor[hidden] { display: none; }
-  .video .vsabor select { background: rgba(255,255,255,.12); color: #eef6f6; border: 0; border-radius: 999px; padding: 8px 12px; font: inherit; font-size: .95rem; }
-  .video .vsabor select option { color: #111; }
   .video .escena { display: grid; align-content: center; justify-items: center; gap: 18px; text-align: center; max-width: 620px; margin: 0 auto; width: 100%; overflow-y: auto; }
   .video .dibujo { width: min(94vw, 440px); aspect-ratio: 320 / 230; color: #4cd9e0; border-radius: 20px; overflow: hidden; background: #132224; }
   .video .num { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: #ffb59a; font-weight: 700; }
@@ -504,7 +500,7 @@
 </head>
 <body>
 <div class="video" id="video" hidden role="dialog" aria-label="Receta en video">
-  <div><div class="barras" id="video-barras"></div><div class="cab"><span id="video-cuenta"></span><label class="vsabor">Sabor <select id="video-sabor" aria-label="Sabor"><option value="mandarina">Mandarina</option><option value="manzana">Manzana</option><option value="frambuesa">Frambuesa</option><option value="chicle">Chicle</option><option value="uva">Uva</option></select></label></div></div>
+  <div><div class="barras" id="video-barras"></div><div class="cab"><span id="video-cuenta"></span><span>Receta en video</span></div></div>
   <div class="escena" id="video-escena"></div>
   <div class="mandos"><button type="button" id="video-ant" aria-label="Paso anterior">⏮</button><button type="button" class="prin" id="video-play" aria-label="Pausa o seguir">❚❚</button><button type="button" id="video-sig" aria-label="Paso siguiente">⏭</button><button type="button" id="video-voz" aria-label="Voz sí o no">🔊</button><button type="button" id="video-cerrar" aria-label="Cerrar">✕</button></div>
 </div>
@@ -1708,10 +1704,9 @@
   }
   function vSig() { if (vid.i < vid.esc.length - 1) { vid.i++; vPinta(); } else { vid.pausa = true; vArranca(); } }
   function vAnt() { if (vid.i > 0) vid.i--; vPinta(); }
-  function vAbrir() { $("#video-sabor").value = calc.sabor; $("#video-sabor").parentElement.hidden = calc.rid !== "anal"; vid.esc = vEscenas(); vid.i = 0; vid.pausa = false; $("#video").hidden = false; pantallaEncendida(true); vPinta(); }
+  function vAbrir() { vid.esc = vEscenas(); vid.i = 0; vid.pausa = false; $("#video").hidden = false; pantallaEncendida(true); vPinta(); }
   function vCerrar() { clearTimeout(vid.t); cancelAnimationFrame(vid.raf); try { speechSynthesis.cancel(); } catch (_) {} $("#video").hidden = true; pantallaEncendida(false); }
   $("#btn-video").addEventListener("click", vAbrir);
-  $("#video-sabor").addEventListener("change", (e) => { calc.sabor = SABORES[e.target.value] ? e.target.value : "mandarina"; $("#c-sabor").value = calc.sabor; calc.reales = {}; calc.checks = {}; guardarCalc(); renderCalc(); vid.esc = vEscenas(); vid.i = 0; vid.pausa = false; vPinta(); });
   $("#video-cerrar").addEventListener("click", vCerrar);
   $("#video-sig").addEventListener("click", vSig);
   $("#video-ant").addEventListener("click", vAnt);
