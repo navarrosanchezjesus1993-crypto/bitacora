@@ -569,6 +569,7 @@
       <div class="campo"><label for="c-total">Tamaño del lote (g) · 1 L ≈ 1 020 g, 5 L ≈ 5 100 g</label><input id="c-total" type="text" value="1020" inputmode="decimal" placeholder="Ej. 5100"></div>
       <div class="campo"><label for="c-lidoA">Lidocaína</label><select id="c-lidoA"><option value="5">50 g por litro (≈ 4,9 %)</option><option value="7">70 g por litro (≈ 6,9 %)</option></select></div>
       <div class="campo"><label for="c-cons">Conservante</label><select id="c-cons"><option value="mp">Metil 0,20 % + propilparabeno 0,02 % (el nuevo)</option><option value="metil">Metilparabeno 0,25 % solo</option><option value="benz">Benzoato de sodio 0,10 % (el de antes)</option></select></div>
+      <div class="campo"><label for="c-sabor">Sabor</label><select id="c-sabor"><option value="mandarina">Mandarina</option><option value="manzana">Manzana</option><option value="frambuesa">Frambuesa</option><option value="chicle">Chicle</option><option value="uva">Uva</option></select></div>
       <div class="campo"><label for="c-agua">Agua</label><select id="c-agua"><option>Destilada</option><option>Desmineralizada</option><option>Grifo</option><option>Hervida</option><option>De mesa</option></select></div>
       <div class="campo"><label for="c-quien">Quién lo hace</label><input id="c-quien" list="personas" placeholder="Kike"></div>
       <div class="campo" id="c-lido-wrap" hidden><label for="c-lido">Lidocaína (%)</label><select id="c-lido"><option value="5">5 % (V0.1)</option><option value="7.5">7,5 %</option><option value="10">10 % (como los comerciales)</option></select></div>
@@ -1327,7 +1328,7 @@
     lido: "Lidocaína base", citL: "Ácido cítrico para la lidocaína (inicial)", alcohol: "Alcohol etílico 96°",
     agua: "Agua del bowl (para la lidocaína)", reserva: "Agua (para disolver el activo)", arg: "L-arginina",
     cit: "Ácido cítrico (dosis inicial)", hec: "HEC (Cellosize QP100)", gli: "Glicerina", pg: "Propilenglicol (disuelve el conservante)", menta: "Solución madre de menta",
-    benz: "Benzoato de sodio (conservante, en el agua)", metil: "Metilparabeno (conservante, en la taza con glicerina y PG)", propil: "Propilparabeno (conservante, con el metil)", aguaR: "Agua reservada (para hidratar el HEC)", esen: "Saborizante (1 tapa = 3,5 g por litro)", ps20: "Polisorbato 20 (2 g por gramo de esencia)"
+    benz: "Benzoato de sodio (conservante, en el agua)", metil: "Metilparabeno (conservante, en la taza con glicerina y PG)", propil: "Propilparabeno (conservante, con el metil)", aguaR: "Agua reservada (para hidratar el HEC)", esen: "Saborizante", ps20: "Polisorbato 20 (el doble del saborizante)"
   };
   const ORDEN_GEL = ["agua", "aguaR", "benz", "lido", "citL", "reserva", "arg", "cit", "metil", "propil", "hec", "gli", "pg", "menta", "esen", "ps20"];
   const ORDEN_SPRAY = ["alcohol", "lido", "pg", "gli", "agua"];
@@ -1338,7 +1339,7 @@
   const fmt = (n) => n.toFixed(2).replace(".", ",");
   const num = (s) => { const v = parseFloat(String(s || "").replace(",", ".")); return isNaN(v) ? null : v; };
 
-  let calc = { rid: "anal", total: 1020, agua: "Destilada", quien: "", cambio: "", checks: {}, reales: {}, lidoPct: 10, lidoAnal: 5, cons: "mp", sabor: "base" };
+  let calc = { rid: "anal", total: 1020, agua: "Destilada", quien: "", cambio: "", checks: {}, reales: {}, lidoPct: 10, lidoAnal: 5, cons: "mp", sabor: "mandarina" };
   try { const g = JSON.parse(localStorage.getItem("bitacora-calc") || "null"); if (g && RECETAS[g.rid]) calc = Object.assign(calc, g); } catch (_) {}
   const guardarCalc = () => { try { localStorage.setItem("bitacora-calc", JSON.stringify(calc)); } catch (_) {} };
   // Desde el 6/11 la app solo hace Analube (producción de los próximos días)
@@ -1353,6 +1354,9 @@
   } catch (_) { Object.assign(calc, { total: 1530, lidoAnal: 7, cons: "mp" }); }
   if (calc.lidoAnal !== 7) calc.lidoAnal = 5;
   if (!["mp", "metil", "benz"].includes(calc.cons)) calc.cons = "benz";
+  // Sabores (Kike, 27/11), por litro: [g de saborizante, gotas de colorante]; el polisorbato 20 es siempre el doble del saborizante
+  const SABORES = { mandarina: [3, 5], manzana: [3, 8], frambuesa: [6, 8], chicle: [6, 9], uva: [7, 8] };
+  if (!SABORES[calc.sabor]) calc.sabor = "mandarina";
 
   function calcular(rid, T) {
     if (rid === "cascara") {
@@ -1390,7 +1394,7 @@
     const mp = conLido && calc.cons === "mp";
     // 21/11 (Kike): todos los Analube llevan saborizante + colorante; ya no hay base/mandarina
     const mand = conLido;
-    const r = { hec: T * (conLido ? 0.0125 : P.hec), esen: mand ? T * 3.5 / 1020 : 0, ps20: mand ? T * 3.5 * 2 / 1020 : 0, gli: T * P.gli, arg: conArg ? T * P.arg : 0, cit: conArg ? T * P.cit : 0, menta: conMenta ? T * P.menta : 0,
+    const r = { hec: T * (conLido ? 0.0125 : P.hec), esen: mand ? T * SABORES[calc.sabor][0] / 1020 : 0, ps20: mand ? T * SABORES[calc.sabor][0] * 2 / 1020 : 0, gli: T * P.gli, arg: conArg ? T * P.arg : 0, cit: conArg ? T * P.cit : 0, menta: conMenta ? T * P.menta : 0,
       lido: conLido ? T * lidoF : 0, citL: conLido ? T * lidoF * 0.36 : 0, benz: metil ? 0 : T * P.benz, metil: metil ? T * (mp ? 0.0020 : 0.0025) : 0, propil: mp ? T * 0.0002 : 0 };
     const pgTotal = T * P.pg;
     r.pg = pgTotal - r.menta;
@@ -1474,8 +1478,8 @@
       L.push({ id: "l4", t: ["Mide el pH del gel terminado y apúntalo en el lote. Objetivo ", "5,5–6,5", "."] });
       L.push({ id: "l4b", t: ["Solo si quedó por debajo de 5,5: TEA pura de ", "0,10 g", " en 0,10 g, removiendo 2 min y midiendo cada vez, hasta ", "5,5", ". Tope ", fmt(r.lido * 0.2) + " g", ". Si se enturbia, para. Apunta los gramos de TEA."], ref: "Prueba: unos 0,8 g por 100 g para subir de 4,8 a 5,5 (cálculo, no medido)" });
       if (r.esen > 0) {
-        L.push({ id: "mand1", t: ["SABOR, al final con el gel ya espeso. En un vasito: ", g("esen"), " de saborizante + ", g("ps20"), " de polisorbato 20. Mezcla hasta que no se vean rayas."], ref: "Sin polisorbato la esencia enturbia el gel (18/11)" });
-        L.push({ id: "mand2", t: ["Échale unos ", "100 g", " del gel al vasito y mézclalo bien. Luego pásalo al resto y remueve LENTO, sin espuma. Añade ", String(Math.max(1, Math.round(calc.total / 1020 * 10))) + " gotas", " de colorante (10 por litro)."], ref: "Dosis medida con la esencia de mandarina (1 tapa = 3,5 g). Con otro sabor, revisa que huela y que quede transparente" });
+        L.push({ id: "mand1", t: ["SABOR " + calc.sabor.toUpperCase() + ", al final con el gel ya espeso. En un vasito: ", g("esen"), " de saborizante de " + calc.sabor + " + ", g("ps20"), " de polisorbato 20. Mezcla hasta que no se vean rayas."], ref: "Sin polisorbato la esencia enturbia el gel (18/11)" });
+        L.push({ id: "mand2", t: ["Échale unos ", "100 g", " del gel al vasito y mézclalo bien. Luego pásalo al resto y remueve LENTO, sin espuma. Añade ", String(Math.max(1, Math.round(calc.total / 1020 * SABORES[calc.sabor][1]))) + " gotas", " de colorante (" + SABORES[calc.sabor][1] + " por litro)."], ref: "Por litro: " + SABORES[calc.sabor][0] + " g de saborizante, el doble de polisorbato y " + SABORES[calc.sabor][1] + " gotas (Kike, 27/11)" });
       }
       L.push({ id: "l5", t: ["Separa ", "20 g", " en un frasco a la nevera: es donde antes aparecerían los cristales."] });
       L.push({ id: "f1", t: ["Tapa y etiqueta: «LAB · NO USAR · LIDOCAÍNA · fecha». No se prueba en piel ni en mucosa."], ref: "Regla 6" });
@@ -1636,7 +1640,7 @@
   function vEscenas() {
     const T = Math.max(1, Math.min(200000, calc.total || 252));
     const r = calcular(calc.rid, T);
-    const nombre = (calc.rid === "anal" ? "Analube" : RECETAS[calc.rid]) + " · " + fmt(T).replace(",00", "") + " g";
+    const nombre = (calc.rid === "anal" ? "Analube " + calc.sabor : RECETAS[calc.rid]) + " · " + fmt(T).replace(",00", "") + " g";
     const ingr = orden(calc.rid).filter((k) => r[k] > 0).map((k) => [nombreDe(calc.rid, k).replace(/\s*\(.*\)$/, ""), fmt(r[k]) + " g"]);
     const esc = [{ tipo: "ingr", titulo: nombre, ingr, voz: "Receta de " + nombre.replace(" · ", ", lote de ") + ". Ten todo listo antes de empezar." }];
     pasos(calc.rid, r).forEach((p, n) => esc.push({ tipo: "paso", n: n + 1, dib: VDIB[p.id] || "frasco", t: p.t, ref: p.ref, voz: p.t.join("") }));
@@ -1704,7 +1708,7 @@
     $("#r-" + calc.rid).checked = true;
     $("#c-total").value = String(calc.total).replace(".", ","); $("#c-agua").value = calc.agua; $("#c-quien").value = calc.quien; $("#c-cambio").value = calc.cambio;
     $("#c-lido").value = String(calc.lidoPct);
-    $("#c-lidoA").value = String(calc.lidoAnal); $("#c-cons").value = calc.cons;
+    $("#c-lidoA").value = String(calc.lidoAnal); $("#c-cons").value = calc.cons; $("#c-sabor").value = calc.sabor;
     pintaSerie(); renderCalc();
   }
   $("#c-serie-quitar").addEventListener("click", () => { calc.serie = null; calc.cambio = ""; $("#c-cambio").value = ""; guardarCalc(); pintaSerie(); });
@@ -1724,8 +1728,9 @@
   $("#c-agua").addEventListener("change", (e) => { calc.agua = e.target.value; guardarCalc(); renderCalc(); });
   $("#c-lido").value = String(calc.lidoPct);
   $("#c-lido").addEventListener("change", (e) => { calc.lidoPct = parseFloat(e.target.value) || 5; calc.reales = {}; guardarCalc(); renderCalc(); });
-  $("#c-lidoA").value = String(calc.lidoAnal); $("#c-cons").value = calc.cons;
+  $("#c-lidoA").value = String(calc.lidoAnal); $("#c-cons").value = calc.cons; $("#c-sabor").value = calc.sabor;
   $("#c-lidoA").addEventListener("change", (e) => { calc.lidoAnal = e.target.value === "7" ? 7 : 5; calc.reales = {}; guardarCalc(); renderCalc(); });
+  $("#c-sabor").addEventListener("change", (e) => { calc.sabor = SABORES[e.target.value] ? e.target.value : "mandarina"; calc.reales = {}; calc.checks = {}; guardarCalc(); renderCalc(); });
   $("#c-cons").addEventListener("change", (e) => { calc.cons = ["mp", "metil"].includes(e.target.value) ? e.target.value : "benz"; calc.reales = {}; calc.checks = {}; guardarCalc(); renderCalc(); });
   $("#c-quien").addEventListener("input", (e) => { calc.quien = e.target.value; guardarCalc(); });
   $("#c-cambio").addEventListener("input", (e) => { calc.cambio = e.target.value; guardarCalc(); });
@@ -1756,7 +1761,7 @@
       const extra = serie ? { serie: serie.id, semana: serie.semana } : {};
       await db.collection("lotes").doc().set({
         ...extra,
-        fecha: hoy(), quien: calc.quien.trim(), titulo: (serie ? "Semana " + serie.semana + " · " : "") + RECETAS[calc.rid] + (calc.rid === "spray" ? " " + String(calc.lidoPct).replace(".", ",") + " %" : "") + (calc.rid === "anal" ? " " + calc.lidoAnal + " %" + (calc.cons === "mp" ? " · metil + propil" : calc.cons === "metil" ? " · metilparabeno" : "") : "") + " · " + fmt(T).replace(",00", "") + " g",
+        fecha: hoy(), quien: calc.quien.trim(), titulo: (serie ? "Semana " + serie.semana + " · " : "") + RECETAS[calc.rid] + (calc.rid === "spray" ? " " + String(calc.lidoPct).replace(".", ",") + " %" : "") + (calc.rid === "anal" ? " " + calc.lidoAnal + " %" + (calc.cons === "mp" ? " · metil + propil" : calc.cons === "metil" ? " · metilparabeno" : "") + " · " + calc.sabor : "") + " · " + fmt(T).replace(",00", "") + " g",
         cambio: calc.cambio.trim(), pesos, agua: calc.agua, ph: null, resultado: "", estado: "dato", leccion: "",
         fotos: [], seguimiento: [], revisiones: { h24: false, d7: false }, receta: calc.rid, total: T,
         pasosHechos: Object.keys(calc.checks).filter((k) => calc.checks[k]).length,
